@@ -4,6 +4,9 @@ import { useAppStore } from "../store/appStore";
 import { useCollections } from "../hooks/useCollections";
 import { EnvSelector } from "./EnvSelector";
 import { Modal } from "./Modal";
+import { FolderSelect } from "./FolderSelect";
+import { findNode } from "../lib/folders";
+import { MOD, useHotkey } from "../lib/shortcuts";
 import type { Page } from "../types";
 
 const TABS: { id: Page; label: string; icon: typeof Send }[] = [
@@ -13,26 +16,37 @@ const TABS: { id: Page; label: string; icon: typeof Send }[] = [
 ];
 
 export function TopNav() {
-  const { page, setPage, collectionRoot, activeRequestPath } = useAppStore();
+  const { page, setPage, collectionRoot, activeRequestPath, tree } = useAppStore();
   const { saveRequest, saveActive } = useCollections();
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
+  const [dir, setDir] = useState("");
+  const [flash, setFlash] = useState(false);
+
+  useHotkey("s", () => { handleSave(); }, !!collectionRoot && !saving);
+
+  // Would this name replace a request already in the chosen folder?
+  const clash = !!name.trim() && !!tree &&
+    !!findNode(tree, dir)?.children.some((c) => !c.isDir && c.name.toLowerCase() === name.trim().toLowerCase());
 
   const handleSave = async () => {
     if (!collectionRoot) return;
     // Open request → save in place. Otherwise prompt for a name.
     if (activeRequestPath) {
       await saveActive();
+      setFlash(true);
+      window.setTimeout(() => setFlash(false), 1400);
       return;
     }
     setName("");
+    setDir(collectionRoot);
     setSaving(true);
   };
 
   const confirmSave = async () => {
     const n = name.trim();
     if (!n) return;
-    await saveRequest(n);
+    await saveRequest(n, dir || undefined);
     setSaving(false);
     setName("");
   };
@@ -40,22 +54,20 @@ export function TopNav() {
   return (
     <div className="flex items-center justify-between gap-3 flex-shrink-0">
       {/* Page tabs */}
-      <div className="flex items-center gap-1 bg-input-bg/60 border border-border/50 rounded-xl p-1">
+      <nav className="seg" aria-label="Pages">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setPage(id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              page === id
-                ? "bg-accent text-bg shadow-glow-acc"
-                : "text-text-muted hover:text-text-primary hover:bg-card-hover/60"
-            }`}
+            data-active={page === id}
+            aria-current={page === id ? "page" : undefined}
+            className="seg-item text-[13px] px-3.5"
           >
-            <Icon size={13} />
+            <Icon size={14} className={page === id ? "text-accent" : ""} />
             {label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {/* Right cluster */}
       <div className="flex items-center gap-2">
@@ -63,13 +75,11 @@ export function TopNav() {
         <button
           onClick={handleSave}
           disabled={!collectionRoot}
-          title={collectionRoot ? "Save current request" : "Open a collection first"}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold
-                     bg-surface border border-border text-text-secondary hover:text-text-primary
-                     hover:border-accent/40 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          title={collectionRoot ? `Save current request (${MOD}S)` : "Open a collection first"}
+          className="btn-secondary h-9 text-[13px] disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <Save size={13} />
-          Save Current
+          <Save size={14} className="text-accent" />
+          {flash ? "Saved" : "Save current"}
         </button>
       </div>
 
@@ -79,12 +89,12 @@ export function TopNav() {
         onClose={() => setSaving(false)}
         footer={
           <>
-            <button onClick={() => setSaving(false)} className="btn-secondary px-3 py-1.5">Cancel</button>
-            <button onClick={confirmSave} className="px-3 py-1.5 rounded-lg bg-accent text-bg text-xs font-bold">Save</button>
+            <button onClick={() => setSaving(false)} className="btn-secondary">Cancel</button>
+            <button onClick={confirmSave} className="btn-primary">Save</button>
           </>
         }
       >
-        <p className="mb-2 text-text-muted text-xs">Saved as a <code>.ohy</code> file in the collection.</p>
+        <p className="mb-2.5 text-text-muted text-xs">Saved as a <code className="font-mono">.ohy</code> file in the folder you pick.</p>
         <input
           autoFocus
           value={name}
@@ -93,6 +103,9 @@ export function TopNav() {
           placeholder="Request name…"
           className="input-base w-full py-2 text-sm"
         />
+        <span className="eyebrow block mt-3 mb-1.5">Folder</span>
+        <FolderSelect value={dir} onChange={setDir} className="w-full h-9" />
+        {clash && <p className="mt-2 text-xs text-warning">A request with this name is already in that folder. Saving replaces it.</p>}
       </Modal>
     </div>
   );

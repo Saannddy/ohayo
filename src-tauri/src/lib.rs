@@ -134,6 +134,7 @@ fn set_last_collection(path: Option<String>) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(AppState {
             scheduler: tokio::sync::Mutex::new(SchedulerHandle::default()),
             client: reqwest::Client::new(),

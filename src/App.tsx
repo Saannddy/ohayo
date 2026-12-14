@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { StarField } from "./components/StarField";
+import { Sky } from "./components/Sky";
 import { Sidebar } from "./components/Sidebar";
 import { TopNav } from "./components/TopNav";
 import { RequestTitle } from "./components/RequestTitle";
@@ -23,12 +23,11 @@ export function App() {
   }, [setupListeners]);
 
   return (
-    <div className="flex h-screen bg-bg text-text-primary font-sans overflow-hidden select-none">
+    <div className="sky relative flex h-screen text-text-primary font-sans overflow-hidden select-none">
+      <Sky />
       <Sidebar />
 
-      <div className="flex-1 relative min-w-0 overflow-hidden">
-        <StarField />
-
+      <main className="flex-1 relative min-w-0 overflow-hidden">
         <div className="absolute inset-0 flex flex-col gap-3 p-4 overflow-hidden z-10">
           <TopNav />
 
@@ -45,7 +44,7 @@ export function App() {
 
           {page === "environments" && <EnvironmentsPage />}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

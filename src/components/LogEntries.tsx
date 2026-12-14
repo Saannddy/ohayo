@@ -1,19 +1,36 @@
 import { useEffect, useRef } from "react";
 import { useAppStore } from "../store/appStore";
-import { TAG_COLORS, FILTER_LABELS } from "../theme/tokens";
+import { TAG_COLORS, FILTER_LABELS, METHOD_COLORS } from "../theme/tokens";
 import type { LogFilter, LogEntry } from "../types";
-
-function entryText(e: LogEntry): string {
-  if (e.tag === "error") {
-    return `[${e.timestamp}]  #${String(e.count).padStart(4, " ")}  ERROR    —  ${e.elapsedMs.toFixed(1).padStart(8)} ms  ${e.error ?? ""}`;
-  }
-  return `[${e.timestamp}]  #${String(e.count).padStart(4, " ")}  ${(e.method ?? "").padEnd(7)}  ${e.status ?? ""}  ${e.elapsedMs.toFixed(1).padStart(8)} ms`;
-}
 
 function entryMatches(e: LogEntry, filter: LogFilter): boolean {
   if (filter === "ALL") return true;
   if (filter === "ERR") return e.tag === "error";
   return e.tag === filter;
+}
+
+function EntryLine({ e }: { e: LogEntry }) {
+  const tagColor = TAG_COLORS[e.tag] ?? "rgb(var(--ts))";
+  const ms = `${e.elapsedMs.toFixed(1).padStart(8)} ms`;
+  return (
+    <div className="animate-float-in whitespace-pre">
+      <span className="text-text-muted">[{e.timestamp}]  #{String(e.count).padStart(4, " ")}  </span>
+      {e.tag === "error" ? (
+        <>
+          <span className="font-semibold" style={{ color: tagColor }}>{"ERROR  "}</span>
+          <span className="text-text-muted">{"  —  "}</span>
+          <span className="text-text-secondary">{ms}</span>
+          <span style={{ color: tagColor }}>{`  ${e.error ?? ""}`}</span>
+        </>
+      ) : (
+        <>
+          <span className={`font-medium ${METHOD_COLORS[e.method] ?? "text-text-secondary"}`}>{(e.method ?? "").padEnd(7)}</span>
+          <span className="font-semibold" style={{ color: tagColor }}>{`  ${e.status ?? ""}`}</span>
+          <span className="text-text-secondary">{`  ${ms}`}</span>
+        </>
+      )}
+    </div>
+  );
 }
 
 export function LogEntries() {
@@ -40,40 +57,36 @@ export function LogEntries() {
             <button
               key={f}
               onClick={() => setLogFilter(f)}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+              aria-pressed={active}
+              className={`press h-7 px-3 rounded-full text-xs font-medium border ${
                 active
-                  ? "bg-accent text-bg"
-                  : "bg-surface border border-border text-text-muted hover:text-text-secondary hover:border-border"
+                  ? "bg-accent-soft border-accent/40 text-accent"
+                  : "bg-card border-border text-text-muted hover:text-text-secondary hover:border-lav/60"
               }`}
             >
-              {f}
+              {f === "ALL" ? "All" : f === "ERR" ? "Errors" : f}
             </button>
           );
         })}
         {visible.length > 0 && (
-          <span className="ml-auto text-xs text-text-muted tabular-nums">{visible.length} entries</span>
+          <span className="ml-auto text-xs text-text-muted tabular">{visible.length} entries</span>
         )}
       </div>
 
       {/* Log content */}
       <div
         ref={containerRef}
-        className="flex-1 min-h-0 overflow-y-auto bg-log-bg border border-border/50 rounded-xl p-3 font-mono text-[11px] leading-relaxed"
+        className="flex-1 min-h-0 overflow-y-auto bg-log-bg border border-border/70 rounded-xl px-3.5 py-3 font-mono text-[11.5px] leading-[1.7] select-text"
       >
         {visible.length === 0 ? (
-          <div className="h-full flex items-center justify-center">
-            <span className="text-text-muted text-xs">No log entries yet. Send a request to get started.</span>
+          <div className="h-full flex flex-col items-center justify-center gap-1 font-sans">
+            <span className="text-sm font-medium text-text-secondary">All quiet</span>
+            <span className="text-xs text-text-muted">
+              {logEntries.length === 0 ? "Hit Send and the replies show up here." : "Nothing matches this filter."}
+            </span>
           </div>
         ) : (
-          visible.map((e) => (
-            <div
-              key={e.id}
-              className="animate-float-in whitespace-pre"
-              style={{ color: TAG_COLORS[e.tag] ?? "#94A3B8" }}
-            >
-              {entryText(e)}
-            </div>
-          ))
+          visible.map((e) => <EntryLine key={e.id} e={e} />)
         )}
         <div ref={bottomRef} />
       </div>

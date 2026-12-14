@@ -5,6 +5,7 @@ import { useAppStore } from "../store/appStore";
 import type { ResponsePayload, ErrorPayload, CountdownPayload, StatsPayload, LogEntry } from "../types";
 import { getLogTag } from "../types";
 import { resolveVars, resolveHeaders } from "../lib/vars";
+import { reportResult, resetAlerts } from "../lib/alerts";
 
 export function useScheduler() {
   const store = useAppStore();
@@ -20,6 +21,7 @@ export function useScheduler() {
         url: p.url, body: p.body, headers: p.headers,
       };
       store.addLogEntry(entry);
+      reportResult(p.status < 500, p.url, `${p.method} → ${p.status} in ${Math.round(p.elapsedMs)} ms`);
     }));
 
     tasks.push(listen<ErrorPayload>("scheduler:req_error", ({ payload: p }) => {
@@ -29,6 +31,8 @@ export function useScheduler() {
         error: p.error, elapsedMs: p.elapsedMs, tag: "error",
       };
       store.addLogEntry(entry);
+      const s = useAppStore.getState();
+      reportResult(false, resolveVars(s.url, s.activeVars()), p.error);
     }));
 
     tasks.push(listen<StatsPayload>("scheduler:stats", ({ payload: p }) => {
@@ -87,7 +91,9 @@ export function useScheduler() {
   const startScheduler = useCallback(async () => {
     const s = useAppStore.getState();
     const vars = s.activeVars();
-    const rawBody = s.mode !== "single" ? s.body : "";
+    // Rust attaches the body only for POST / PUT / PATCH, in every mode.
+    const rawBody = s.body;
+    resetAlerts(); // before start: the first reply can land before invoke resolves
     await invoke("start_scheduler", {
       config: {
         url: resolveVars(s.url, vars),

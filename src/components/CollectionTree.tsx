@@ -1,35 +1,31 @@
 import { useState } from "react";
-import { ChevronRight, FolderClosed, FolderOpen, Trash2 } from "lucide-react";
+import { ChevronRight, Copy, FilePlus, FolderClosed, FolderOpen, FolderPlus, Trash2 } from "lucide-react";
 import type { TreeNode } from "../types";
 import { useAppStore } from "../store/appStore";
-import { METHOD_COLORS } from "../theme/tokens";
+import { METHOD_COLORS, METHOD_BG } from "../theme/tokens";
 
-interface Props {
-  node: TreeNode;
-  depth?: number;
+export interface TreeHandlers {
   onOpenRequest: (node: TreeNode) => void;
   onDelete: (node: TreeNode) => void;
   onMove: (fromPath: string, destDir: string) => void;
   onRename: (path: string, newName: string) => void;
+  onNewRequest: (dir: string) => void;
+  onNewFolder: (parent: string) => void;
+  onDuplicate: (path: string) => void;
 }
 
-export function CollectionTree({ node, depth = 0, ...rest }: Props) {
-  // The root node renders only its children (no header row).
-  if (depth === 0) {
-    return (
-      <div className="flex flex-col gap-0.5">
-        {node.children.map((child) => (
-          <TreeRow key={child.path} node={child} depth={1} {...rest} />
-        ))}
-      </div>
-    );
-  }
-  return <TreeRow node={node} depth={depth} {...rest} />;
+interface Props extends TreeHandlers { node: TreeNode; }
+
+/** Renders the root's children (the root itself has no row). */
+export function CollectionTree({ node, ...h }: Props) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      {node.children.map((child) => <TreeRow key={child.path} node={child} depth={1} h={h} />)}
+    </div>
+  );
 }
 
-type RowProps = Required<Pick<Props, "node" | "depth">> & Omit<Props, "node" | "depth">;
-
-function TreeRow({ node, depth, onOpenRequest, onDelete, onMove, onRename }: RowProps) {
+function TreeRow({ node, depth, h }: { node: TreeNode; depth: number; h: TreeHandlers }) {
   const [open, setOpen] = useState(true);
   const [dragOver, setDragOver] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -53,7 +49,7 @@ function TreeRow({ node, depth, onOpenRequest, onDelete, onMove, onRename }: Row
   };
   const commitEdit = () => {
     const n = draft.trim();
-    if (n && n !== node.name) onRename(node.path, n);
+    if (n && n !== node.name) h.onRename(node.path, n);
     setEditing(false);
   };
 
@@ -74,40 +70,53 @@ function TreeRow({ node, depth, onOpenRequest, onDelete, onMove, onRename }: Row
   );
 
   if (node.isDir) {
-    const onDrop = (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setDragOver(false);
-      const from = useAppStore.getState().draggingPath || e.dataTransfer.getData("text/plain");
-      useAppStore.getState().setDraggingPath(null);
-      if (from && from !== node.path) onMove(from, node.path);
+    // The whole block (header + children) is the drop zone, so dropping onto
+    // a request inside this folder lands in this folder, not the root.
+    const zone = {
+      onDragOver: (e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); setDragOver(true); },
+      onDragLeave: (e: React.DragEvent) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false);
+      },
+      onDrop: (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setDragOver(false);
+        const from = useAppStore.getState().draggingPath || e.dataTransfer.getData("text/plain");
+        useAppStore.getState().setDraggingPath(null);
+        if (from && from !== node.path) { h.onMove(from, node.path); setOpen(true); }
+      },
     };
     return (
-      <div>
+      <div {...zone} className={`rounded-xl border transition-colors ${dragOver ? "bg-accent-soft/70 border-accent/40" : "border-transparent"}`}>
         <div
           draggable={!editing}
           onDragStart={startDrag}
           onDragEnd={endDrag}
-          onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setDragOver(true); }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={onDrop}
-          className={`group flex items-center gap-1.5 px-2 py-1.5 rounded-lg cursor-pointer select-none border ${
-            dragOver ? "bg-accent/15 border-accent/50" : "border-transparent hover:bg-card-hover/60"
-          }`}
+          className="group flex items-center gap-1.5 px-2 py-1.5 rounded-xl cursor-pointer select-none hover:bg-card/70"
           style={pad}
           onClick={() => !editing && setOpen((o) => !o)}
           onDoubleClick={beginEdit}
+          title="Drop requests here · double-click to rename"
         >
-          <ChevronRight size={12} className={`text-text-muted transition-transform ${open ? "rotate-90" : ""}`} />
-          {open ? <FolderOpen size={13} className="text-accent" /> : <FolderClosed size={13} className="text-text-muted" />}
+          <ChevronRight size={12} className={`text-text-muted transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
+          {open ? <FolderOpen size={14} className="text-lav" /> : <FolderClosed size={14} className="text-lav/80" />}
           {editing ? NameEditor : (
             <span className="text-[13px] font-medium text-text-secondary truncate flex-1">{node.name}</span>
           )}
-          {!editing && <DeleteBtn onClick={(e) => { e.stopPropagation(); onDelete(node); }} />}
+          {!editing && (
+            <>
+              <RowBtn label="New request here" onClick={() => { setOpen(true); h.onNewRequest(node.path); }}><FilePlus size={12} /></RowBtn>
+              <RowBtn label="New folder here" onClick={() => { setOpen(true); h.onNewFolder(node.path); }}><FolderPlus size={12} /></RowBtn>
+              <RowBtn label="Delete folder" danger onClick={() => h.onDelete(node)}><Trash2 size={11} /></RowBtn>
+            </>
+          )}
         </div>
-        {open && node.children.map((c) => (
-          <TreeRow key={c.path} node={c} depth={depth + 1} onOpenRequest={onOpenRequest} onDelete={onDelete} onMove={onMove} onRename={onRename} />
-        ))}
+        {open && node.children.map((c) => <TreeRow key={c.path} node={c} depth={depth + 1} h={h} />)}
+        {open && node.children.length === 0 && (
+          <div className="text-[11px] text-text-muted/80 py-1" style={{ paddingLeft: `${(depth + 1) * 12 + 8}px` }}>
+            Empty · drop requests here
+          </div>
+        )}
       </div>
     );
   }
@@ -119,29 +128,38 @@ function TreeRow({ node, depth, onOpenRequest, onDelete, onMove, onRename }: Row
       draggable={!editing}
       onDragStart={startDrag}
       onDragEnd={endDrag}
-      className={`group flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer select-none border ${
-        active ? "bg-card-hover border-accent/40" : "border-transparent hover:bg-card-hover/60"
+      className={`group flex items-center gap-2 px-2 py-1.5 rounded-xl cursor-pointer select-none border transition-colors ${
+        active ? "bg-card border-border shadow-sticker" : "border-transparent hover:bg-card/70"
       }`}
       style={pad}
-      onClick={() => !editing && onOpenRequest(node)}
+      onClick={() => !editing && h.onOpenRequest(node)}
       onDoubleClick={beginEdit}
     >
-      <span className={`text-[9px] font-bold w-9 text-right ${METHOD_COLORS[method] ?? "text-text-muted"}`}>{method}</span>
+      <span className={`text-[9px] font-semibold tracking-wide w-11 text-center py-0.5 rounded-md flex-shrink-0 ${METHOD_COLORS[method] ?? "text-text-muted"} ${METHOD_BG[method] ?? ""}`}>{method === "OPTIONS" ? "OPT" : method === "DELETE" ? "DEL" : method}</span>
       {editing ? NameEditor : (
-        <span className="text-[13px] text-text-primary truncate flex-1">{node.name}</span>
+        <span className={`text-[13px] truncate flex-1 ${active ? "text-text-primary font-medium" : "text-text-secondary"}`}>{node.name}</span>
       )}
-      {!editing && <DeleteBtn onClick={(e) => { e.stopPropagation(); onDelete(node); }} />}
+      {!editing && (
+        <>
+          <RowBtn label="Duplicate" onClick={() => h.onDuplicate(node.path)}><Copy size={11} /></RowBtn>
+          <RowBtn label="Delete" danger onClick={() => h.onDelete(node)}><Trash2 size={11} /></RowBtn>
+        </>
+      )}
     </div>
   );
 }
 
-function DeleteBtn({ onClick }: { onClick: (e: React.MouseEvent) => void }) {
+function RowBtn({ children, label, onClick, danger }: { children: React.ReactNode; label: string; onClick: () => void; danger?: boolean }) {
   return (
     <button
-      onClick={onClick}
-      className="opacity-0 group-hover:opacity-100 w-5 h-5 flex items-center justify-center rounded text-text-muted hover:text-danger hover:bg-danger/10 transition-all"
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      onDoubleClick={(e) => e.stopPropagation()}
+      title={label}
+      aria-label={label}
+      className={`opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-5 h-5 flex-shrink-0 flex items-center justify-center rounded-md text-text-muted
+        transition-[opacity,color,background-color] ${danger ? "hover:text-danger hover:bg-danger/10" : "hover:text-accent hover:bg-accent-soft"}`}
     >
-      <Trash2 size={11} />
+      {children}
     </button>
   );
 }

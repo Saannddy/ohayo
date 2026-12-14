@@ -1,0 +1,115 @@
+/* ── Design tokens ──────────────────────────────────────────────── */
+/* Light = "morning": the pastel sky from the cover art.
+   Lavender → peach gradient, butter sun, plum ink.                  */
+[data-theme="light"] {
+  --bg:   251 245 243;     /* #FBF5F3  cream */
+  --sur:  246 241 250;     /* #F6F1FA  lavender haze */
+  --card: 255 253 252;     /* #FFFDFC  paper */
+  --cardh:249 245 252;     /* #F9F5FC */
+  --bdr:  236 228 242;     /* #ECE4F2 */
+  --bdrs: 244 239 248;     /* #F4EFF8 */
+  --acc:  122 102 196;     /* #7A66C4  lavender ink (AA on white) */
+  --acch: 108 88 184;      /* #6C58B8 */
+  --accs: 236 231 250;     /* #ECE7FA  lavender wash */
+  --acci: 255 255 255;
+  --suc:  54 140 103;      /* #368C67  mint ink */
+  --dan:  201 74 110;      /* #C94A6E  rose ink */
+  --wrn:  176 116 20;      /* #B07414  butter ink */
+  --tp:   74 61 94;        /* #4A3D5E  plum */
+  --ts:   115 97 135;      /* #736187 */
+  --tm:   147 134 162;     /* #9386A2 */
+  --ibg:  255 255 255;
+  --ibd:  233 225 240;     /* #E9E1F0 */
+  --lbg:  252 249 253;     /* #FCF9FD */
+  --sb:   255 252 251;
+
+  /* Cover pastels */
+  --lav: 172 157 219;      /* #AC9DDB */
+  --pnk: 238 155 181;      /* #EE9BB5 */
+  --crl: 254 173 139;      /* #FEAD8B */
+  --btr: 251 202 111;      /* #FBCA6F */
+  --mnt: 125 210 163;      /* #7DD2A3 */
+
+  /* HTTP method inks */
+  --m-get:    54 140 103;
+  --m-post:   122 102 196;
+  --m-put:    207 104 64;
+  --m-patch:  176 116 20;
+  --m-delete: 201 74 110;
+  --m-other:  147 134 162;
+
+  /* Log status inks */
+  --t-2xx:   54 140 103;
+  --t-3xx:   176 116 20;
+  --t-4xx:   207 104 64;
+  --t-5xx:   201 74 110;
+  --t-err:   190 52 92;
+
+  --dot: 172 157 219;
+  --outline: 255 255 255;
+  --shadow-card:    0 1px 2px rgba(115, 97, 135, 0.06), 0 12px 32px -16px rgba(115, 97, 135, 0.30);
+  --shadow-sticker: 0 1px 1px rgba(115, 97, 135, 0.08), 0 6px 14px -8px rgba(115, 97, 135, 0.28);
+  --shadow-pop:     0 28px 64px -24px rgba(74, 61, 94, 0.40);
+  --scrim: 74 61 94;
+
+  --sky:
+    radial-gradient(circle at 92% 96%, rgba(254, 233, 176, 0.75) 0, rgba(254, 233, 176, 0) 30%),
+    radial-gradient(circle at 8% 0%, rgba(224, 218, 243, 0.9) 0, rgba(224, 218, 243, 0) 45%),
+    linear-gradient(172deg, #EFE9F8 0%, #F6EEF5 38%, #FCEEE6 72%, #FFF8EF 100%);
+}
+
+/* Dark = "night": the same pastels after the lights go out.
+   Deep plum sky, lavender moonlight, mint aurora.                   */
+[data-theme="dark"] {
+  --bg:   27 22 41;        /* #1B1629 */
+  --sur:  38 31 57;        /* #261F39 */
+  --card: 41 34 62;        /* #29223E */
+  --cardh:50 42 75;        /* #322A4B */
+  --bdr:  62 53 91;        /* #3E355B */
+  --bdrs: 49 41 73;
+  --acc:  188 172 242;     /* #BCACF2  moonlit lavender */
+  --acch: 206 194 247;
+  --accs: 56 47 92;
+  --acci: 30 24 46;
+  --suc:  134 221 176;     /* #86DDB0 */
+  --dan:  245 154 175;     /* #F59AAF */
+  --wrn:  248 209 126;     /* #F8D17E */
+  --tp:   244 239 252;
+  --ts:   196 185 217;
+  --tm:   136 123 162;
+  --ibg:  32 26 49;
+  --ibd:  62 53 91;
+  --lbg:  31 25 47;
+  --sb:   33 27 51;
+
+  --lav: 188 172 242;
+  --pnk: 245 160 188;
+  --crl: 254 176 145;
+  --btr: 248 209 126;
+  --mnt: 134 221 176;
+
+  --m-get:    134 221 176;
+  --m-post:   188 172 242;
+  --m-put:    254 176 145;
+  --m-patch:  248 209 126;
+  --m-delete: 245 154 175;
+  --m-other:  160 150 185;
+
+  --t-2xx:   134 221 176;
+  --t-3xx:   248 209 126;
+  --t-4xx:   254 176 145;
+  --t-5xx:   245 154 175;
+  --t-err:   250 128 160;
+
+  --dot: 188 172 242;
+  --outline: 41 34 62;
+  --shadow-card:    0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 36px -18px rgba(0, 0, 0, 0.75);
+  --shadow-sticker: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+  --shadow-pop:     0 28px 64px -24px rgba(0, 0, 0, 0.8);
+  --scrim: 12 9 20;
+
+  --sky:
+    radial-gradient(circle at 92% 4%, rgba(188, 172, 242, 0.20) 0, rgba(188, 172, 242, 0) 34%),
+    radial-gradient(circle at 96% 100%, rgba(245, 160, 188, 0.10) 0, rgba(245, 160, 188, 0) 38%),
+    linear-gradient(172deg, #191428 0%, #1F1832 45%, #281D37 100%);
+}

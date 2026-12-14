@@ -53,24 +53,24 @@ export function EnvironmentsPage() {
   return (
     <div className="glass-card flex-1 flex min-h-0 overflow-hidden">
       {/* Env list */}
-      <div className="w-52 flex-shrink-0 border-r border-border/50 flex flex-col">
-        <div className="px-3 py-2.5 flex items-center justify-between border-b border-border/50">
-          <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Environments</span>
-          <button onClick={() => setCreating(true)} className="text-text-muted hover:text-accent"><Plus size={14} /></button>
+      <div className="w-56 flex-shrink-0 border-r border-border/70 flex flex-col bg-surface/40">
+        <div className="px-4 h-12 flex items-center justify-between border-b border-border/70">
+          <span className="eyebrow">Environments</span>
+          <button onClick={() => setCreating(true)} title="New environment" aria-label="New environment" className="press w-7 h-7 flex items-center justify-center rounded-lg text-text-muted hover:text-accent hover:bg-accent-soft"><Plus size={15} /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
-          {environments.length === 0 && <p className="text-xs text-text-muted px-2 mt-2">No environments yet.</p>}
+          {environments.length === 0 && <p className="text-xs text-text-muted px-2 mt-3 text-center">No environments yet.</p>}
           {environments.map((e) => (
             <button
               key={e.name}
               onClick={() => setSelected(e.name)}
-              className={`group flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-[13px] transition-all ${
-                selected === e.name ? "bg-card-hover border border-accent/40" : "border border-transparent hover:bg-card-hover/60"
+              className={`press group flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-[13px] border ${
+                selected === e.name ? "bg-card border-border shadow-sticker" : "border-transparent hover:bg-card/70"
               }`}
             >
-              <Layers3 size={13} className="text-accent flex-shrink-0" />
-              <span className="truncate flex-1 text-text-primary">{e.name}</span>
-              <span className="text-[10px] text-text-muted">{Object.keys(e.vars).length}</span>
+              <Layers3 size={14} className="text-lav flex-shrink-0" />
+              <span className={`truncate flex-1 ${selected === e.name ? "text-text-primary font-medium" : "text-text-secondary"}`}>{e.name}</span>
+              <span className="text-[10px] text-text-muted tabular min-w-[18px] h-[18px] leading-[18px] text-center rounded-full bg-surface">{Object.keys(e.vars).length}</span>
               <Trash2
                 size={12}
                 onClick={(ev) => { ev.stopPropagation(); setPendingDelete(e.name); }}
@@ -87,14 +87,16 @@ export function EnvironmentsPage() {
           <Empty text="Select or create an environment." />
         ) : (
           <>
-            <div className="px-4 py-2.5 flex items-center justify-between border-b border-border/50">
-              <span className="text-sm font-semibold text-text-primary">{active.name}</span>
-              <button onClick={saveRows} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent text-bg text-xs font-bold">
-                <Check size={13} /> Save
+            <div className="px-4 h-12 flex items-center justify-between border-b border-border/70">
+              <span className="text-base font-semibold text-text-primary">{active.name}</span>
+              <button onClick={saveRows} className="btn-primary">
+                <Check size={14} /> Save
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2">
-              <p className="text-[11px] text-text-muted mb-1">Reference these as <code>{"{{name}}"}</code> in URL, headers, or body.</p>
+              <p className="text-xs text-text-muted mb-1">
+                Use them as <code className="font-mono text-accent bg-accent-soft/70 px-1.5 py-0.5 rounded-md">{"{{name}}"}</code> in the URL, headers, or body.
+              </p>
               {rows.map((r) => (
                 <div key={r.id} className="flex gap-2">
                   <input
@@ -111,7 +113,9 @@ export function EnvironmentsPage() {
                   />
                   <button
                     onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}
-                    className="w-8 flex items-center justify-center rounded-lg text-text-muted hover:text-danger"
+                    title="Remove variable"
+                    aria-label="Remove variable"
+                    className="press w-8 flex items-center justify-center rounded-lg text-text-muted hover:text-danger hover:bg-danger/10"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -121,7 +125,7 @@ export function EnvironmentsPage() {
                 onClick={() => setRows((rs) => [...rs, { id: crypto.randomUUID(), key: "", value: "" }])}
                 className="btn-secondary self-start mt-1"
               >
-                <Plus size={13} /> Add variable
+                <Plus size={13} className="text-accent" /> Add variable
               </button>
             </div>
           </>
@@ -135,8 +139,8 @@ export function EnvironmentsPage() {
         onClose={() => setCreating(false)}
         footer={
           <>
-            <button onClick={() => setCreating(false)} className="btn-secondary px-3 py-1.5">Cancel</button>
-            <button onClick={createEnv} className="px-3 py-1.5 rounded-lg bg-accent text-bg text-xs font-bold">Create</button>
+            <button onClick={() => setCreating(false)} className="btn-secondary">Cancel</button>
+            <button onClick={createEnv} className="btn-primary">Create</button>
           </>
         }
       >
@@ -156,15 +160,15 @@ export function EnvironmentsPage() {
         onClose={() => setPendingDelete(null)}
         footer={
           <>
-            <button onClick={() => setPendingDelete(null)} className="btn-secondary px-3 py-1.5">Cancel</button>
+            <button onClick={() => setPendingDelete(null)} className="btn-secondary">Cancel</button>
             <button
               onClick={async () => { if (pendingDelete) { await deleteEnvironment(pendingDelete); if (selected === pendingDelete) setSelected(null); } setPendingDelete(null); }}
-              className="px-3 py-1.5 rounded-lg bg-danger text-white text-xs font-bold"
+              className="btn-danger"
             >Delete</button>
           </>
         }
       >
-        <p>Permanently delete environment <b className="text-text-primary">{pendingDelete}</b> and its variables.</p>
+        <p>Permanently delete environment <b className="text-text-primary font-semibold">{pendingDelete}</b> and its variables.</p>
       </Modal>
     </div>
   );
