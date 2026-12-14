@@ -11,9 +11,9 @@ export function BodyTab() {
         onChange={(e) => setBody(e.target.value)}
         placeholder={`{\n  "key": "value"\n}`}
         spellCheck={false}
-        className="input-base font-mono text-xs resize-none h-28 leading-relaxed"
+        className="input-base font-mono text-xs resize-none h-28 leading-relaxed select-text"
       />
-      <p className={`text-[10px] ${usesBody ? "text-text-muted" : "text-warning/70"}`}>
+      <p className={`text-[11px] ${usesBody ? "text-text-muted" : "text-warning"}`}>
         {usesBody
           ? `Body will be sent with ${method} requests.`
           : `Body is not sent with ${method} — switch to POST, PUT, or PATCH.`}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlarmClock, Braces, ListTree } from "lucide-react";
 import { SendModeTab } from "./tabs/SendModeTab";
 import { HeadersTab } from "./tabs/HeadersTab";
 import { BodyTab } from "./tabs/BodyTab";
@@ -6,10 +7,10 @@ import { useAppStore } from "../store/appStore";
 
 type TabKey = "mode" | "headers" | "body";
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "mode",    label: "⚡ Send Mode" },
-  { key: "headers", label: "≡ Headers"   },
-  { key: "body",    label: "{ } Body"    },
+const TABS: { key: TabKey; label: string; icon: typeof Braces }[] = [
+  { key: "mode",    label: "Send mode", icon: AlarmClock },
+  { key: "headers", label: "Headers",   icon: ListTree },
+  { key: "body",    label: "Body",      icon: Braces },
 ];
 
 export function Tabs() {
@@ -20,26 +21,30 @@ export function Tabs() {
   return (
     <div className="glass-card overflow-hidden">
       {/* Tab bar */}
-      <div className="flex items-center gap-1 px-4 pt-3 pb-0 border-b border-border">
-        {TABS.map(({ key, label }) => {
-          const isActive = active === key;
-          return (
-            <button
-              key={key}
-              onClick={() => setActive(key)}
-              className={`relative px-3 pb-2.5 pt-1 text-xs font-semibold transition-all
-                ${isActive ? "text-accent" : "text-text-muted hover:text-text-secondary"}`}
-            >
-              {label}
-              {key === "headers" && activeHeaders > 0 && (
-                <span className="ml-1 px-1 py-0.5 rounded text-[9px] bg-accent/20 text-accent">{activeHeaders}</span>
-              )}
-              {isActive && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-t-full" />
-              )}
-            </button>
-          );
-        })}
+      <div className="px-3 pt-3">
+        <div className="seg" role="tablist">
+          {TABS.map(({ key, label, icon: Icon }) => {
+            const isActive = active === key;
+            return (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={isActive}
+                data-active={isActive}
+                onClick={() => setActive(key)}
+                className="seg-item"
+              >
+                <Icon size={13} className={isActive ? "text-accent" : ""} />
+                {label}
+                {key === "headers" && activeHeaders > 0 && (
+                  <span className="min-w-[16px] h-4 px-1 rounded-full text-[10px] leading-4 text-center bg-accent-soft text-accent font-semibold tabular">
+                    {activeHeaders}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Tab content */}

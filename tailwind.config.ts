@@ -1,64 +1,83 @@
 import type { Config } from "tailwindcss";
 
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  // Hover styles only on devices with a real pointer (no sticky hover on touch).
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
-        // All colors driven by CSS variables — see index.css for dark/light values
-        bg:           "rgb(var(--bg)    / <alpha-value>)",
-        surface:      "rgb(var(--sur)   / <alpha-value>)",
-        card:         "rgb(var(--card)  / <alpha-value>)",
-        "card-hover": "rgb(var(--cardh) / <alpha-value>)",
+        // All colors driven by CSS variables — see index.css for morning/night values
+        bg:           v("bg"),
+        surface:      v("sur"),
+        card:         v("card"),
+        "card-hover": v("cardh"),
         border: {
-          DEFAULT: "rgb(var(--bdr)  / <alpha-value>)",
-          subtle:  "rgb(var(--bdrs) / <alpha-value>)",
+          DEFAULT: v("bdr"),
+          subtle:  v("bdrs"),
         },
         accent: {
-          DEFAULT: "rgb(var(--acc)  / <alpha-value>)",
-          hover:   "rgb(var(--acch) / <alpha-value>)",
+          DEFAULT: v("acc"),
+          hover:   v("acch"),
+          soft:    v("accs"),
+          ink:     v("acci"),   // text drawn on top of an accent fill
         },
-        success: "rgb(var(--suc) / <alpha-value>)",
-        danger:  "rgb(var(--dan) / <alpha-value>)",
-        warning: "rgb(var(--wrn) / <alpha-value>)",
-        "text-primary":   "rgb(var(--tp)  / <alpha-value>)",
-        "text-secondary": "rgb(var(--ts)  / <alpha-value>)",
-        "text-muted":     "rgb(var(--tm)  / <alpha-value>)",
+        success: v("suc"),
+        danger:  v("dan"),
+        warning: v("wrn"),
+        "text-primary":   v("tp"),
+        "text-secondary": v("ts"),
+        "text-muted":     v("tm"),
         input: {
-          bg:     "rgb(var(--ibg) / <alpha-value>)",
-          border: "rgb(var(--ibd) / <alpha-value>)",
+          bg:     v("ibg"),
+          border: v("ibd"),
         },
-        log:     { bg: "rgb(var(--lbg) / <alpha-value>)" },
-        sidebar: "rgb(var(--sb)  / <alpha-value>)",
+        log:     { bg: v("lbg") },
+        sidebar: v("sb"),
+        // Brand pastels from the cover art (decorative, not semantic)
+        lav:    v("lav"),
+        pink:   v("pnk"),
+        coral:  v("crl"),
+        butter: v("btr"),
+        mint:   v("mnt"),
+        // HTTP method inks
+        m: {
+          get:    v("m-get"),
+          post:   v("m-post"),
+          put:    v("m-put"),
+          patch:  v("m-patch"),
+          delete: v("m-delete"),
+          other:  v("m-other"),
+        },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "Fira Code", "Consolas", "monospace"],
+        sans: ["\"Fredoka Variable\"", "Fredoka", "system-ui", "sans-serif"],
+        jp:   ["\"M PLUS Rounded 1c\"", "\"Hiragino Maru Gothic ProN\"", "\"Fredoka Variable\"", "system-ui", "sans-serif"],
+        mono: ["\"JetBrains Mono Variable\"", "\"JetBrains Mono\"", "\"Fira Code\"", "Consolas", "monospace"],
+      },
+      transitionTimingFunction: {
+        DEFAULT: "cubic-bezier(0.23, 1, 0.32, 1)",
+        out:     "cubic-bezier(0.23, 1, 0.32, 1)",
+      },
+      transitionDuration: {
+        DEFAULT: "160ms",
       },
       animation: {
-        "pulse-slow":  "pulse 3s cubic-bezier(0.4,0,0.6,1) infinite",
-        "twinkle":     "twinkle 4s ease-in-out infinite",
-        "float-in":    "floatIn 0.25s ease-out",
-        "ember":       "ember 0.45s ease-in-out infinite alternate",
-        "morning-orb": "morningOrb 6s ease-in-out infinite",
+        "twinkle":    "twinkle 3.6s ease-in-out infinite",
+        "float-in":   "floatIn 0.22s cubic-bezier(0.23, 1, 0.32, 1)",
       },
       keyframes: {
-        twinkle:    { "0%,100%": { opacity: "0.15" }, "50%": { opacity: "1" } },
-        floatIn:    { "0%": { opacity:"0", transform:"translateY(6px)" }, "100%": { opacity:"1", transform:"translateY(0)" } },
-        ember: {
-          "0%":   { boxShadow: "0 0 4px 2px #FFB200, 0 0 8px 4px #FF6B00, 0 0 14px 6px rgba(255,60,0,0.5)", transform:"translateY(-50%) scale(1)" },
-          "100%": { boxShadow: "0 0 6px 3px #FFD000, 0 0 12px 6px #FF8C00, 0 0 20px 8px rgba(255,80,0,0.7)", transform:"translateY(-50%) scale(1.25)" },
-        },
-        morningOrb: {
-          "0%,100%": { transform:"translateY(0) scale(1)", opacity:"0.06" },
-          "50%":     { transform:"translateY(-12px) scale(1.1)", opacity:"0.12" },
-        },
+        twinkle: { "0%,100%": { opacity: "0.35", transform: "scale(0.85)" }, "50%": { opacity: "1", transform: "scale(1)" } },
+        floatIn: { "0%": { opacity: "0", transform: "translateY(4px)" }, "100%": { opacity: "1", transform: "translateY(0)" } },
       },
       boxShadow: {
-        "glow-acc":     "0 0 20px rgb(var(--acc)/0.15)",
-        "glow-success": "0 0 16px rgb(var(--suc)/0.12)",
-        card:           "0 4px 24px rgba(0,0,0,0.45)",
-        "card-hover":   "0 8px 32px rgba(0,0,0,0.55)",
+        card:    "var(--shadow-card)",
+        pop:     "var(--shadow-pop)",
+        sticker: "var(--shadow-sticker)",
+        "glow-acc":     "0 6px 18px -6px rgb(var(--acc) / 0.55)",
+        "glow-success": "0 0 0 3px rgb(var(--suc) / 0.18)",
       },
     },
   },

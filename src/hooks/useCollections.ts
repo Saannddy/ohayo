@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useAppStore } from "../store/appStore";
 import type { Environment, RequestFile, TreeNode } from "../types";
+import { baseName, findNode, parentDir, uniqueName } from "../lib/folders";
 
 export function useCollections() {
   const refreshTree = useCallback(async (root: string) => {
@@ -72,17 +73,28 @@ export function useCollections() {
     await refreshTree(root);
   }, [refreshTree]);
 
-  /** Create a fresh untitled request (in the active folder, else root) and open it. */
-  const createRequest = useCallback(async () => {
+  /** Create a fresh untitled request in `dir` (default: the active folder, else root) and open it. */
+  const createRequest = useCallback(async (dir?: string) => {
     const s = useAppStore.getState();
     const root = s.collectionRoot;
     if (!root) return;
-    const activeDir = s.activeRequestPath
-      ? s.activeRequestPath.replace(/[\\/][^\\/]+$/, "")
-      : root;
-    const path = await invoke<string>("new_blank_request", { dir: activeDir });
+    const target = dir ?? (s.activeRequestPath ? parentDir(s.activeRequestPath) : root);
+    const path = await invoke<string>("new_blank_request", { dir: target });
     await refreshTree(root);
     await loadRequest(path);
+  }, [refreshTree, loadRequest]);
+
+  /** Copy a saved request next to itself as "<name> copy" and open the copy. */
+  const duplicateRequest = useCallback(async (path: string) => {
+    const s = useAppStore.getState();
+    if (!s.collectionRoot || !s.tree) return;
+    const dir = parentDir(path);
+    const req = await invoke<RequestFile>("read_request", { path });
+    const siblings = findNode(s.tree, dir)?.children.map((c) => c.name) ?? [];
+    const name = uniqueName(siblings, `${baseName(path)} copy`);
+    const newPath = await invoke<string>("save_request", { dir, request: { ...req, name } });
+    await refreshTree(s.collectionRoot);
+    await loadRequest(newPath);
   }, [refreshTree, loadRequest]);
 
   /** Persist the current editor state into the active request file (in place). */
@@ -178,7 +190,7 @@ export function useCollections() {
 
   return {
     openCollection, pickAndOpenCollection, restoreLast, refreshTree,
-    loadRequest, saveRequest, createRequest, saveActive, renameEntry,
+    loadRequest, saveRequest, createRequest, duplicateRequest, saveActive, renameEntry,
     deleteEntry, createFolder, moveEntry,
     saveEnvironment, deleteEnvironment,
     exportCollection, importCollection,

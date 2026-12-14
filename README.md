@@ -1,6 +1,6 @@
 # おはよう — API Waker
 
-> **"Good Morning"** — A native desktop HTTP request scheduler with a deep-space Japanese sunrise theme, real-time stats, and a beautiful glassmorphism UI.
+> **"Good Morning"** — A native desktop HTTP request scheduler with a soft pastel morning theme, real-time stats, and a sleepy-sun mascot that keeps your free-tier APIs awake.
 
 Built with **Tauri 2** (Rust backend) + **React / TypeScript** frontend.
 
@@ -19,8 +19,12 @@ Built with **Tauri 2** (Rust backend) + **React / TypeScript** frontend.
 - **Import / Export** — Bundle a whole collection to a single `.ohy` file and back
 - **Environment variables** — Per-collection environments; reference as `{{name}}` in URL, headers, body
 - **Delete confirmation** — Modal shows exactly what will be removed
-- **Dark / Light theme** — Toggle in the sidebar
-- **Animated starfield** — Canvas background
+- **Morning / Night themes** — Pastel lavender-to-peach sky by day, deep plum by night; toggle in the sidebar (remembered, with a circular reveal)
+- **Down / back-up alerts** — Desktop notification when your API stops answering, and when it wakes again
+- **Shortcuts** — ⌘↵ send / stop, ⌘S save, ⌘N new request
+- **Copy as cURL**, duplicate requests, and save or move requests into any folder (drag-and-drop or picker)
+- **Mini charts** — Recent-results strip and response-time sparkline in the stats row
+- **Sunrise progress bar** — Shows the countdown to the next request
 
 ---
 
@@ -72,8 +76,8 @@ source "$HOME/.cargo/env"
 
 ```bash
 # 1. Clone
-git clone https://github.com/Saannddy/Ohayo.git
-cd Ohayo
+git clone https://github.com/Saannddy/ohayo.git
+cd ohayo
 
 # 2. Install JS dependencies
 npm install
@@ -126,11 +130,14 @@ to reconstruct it elsewhere.
 ## Project Structure
 
 ```
-Ohayo/
+ohayo/
 ├── src/                        # React / TypeScript frontend
 │   ├── App.tsx
 │   ├── components/
-│   │   ├── StarField.tsx       # Canvas starfield animation
+│   │   ├── Sky.tsx             # Pastel sky: dot grid, sparkles, night stars
+│   │   ├── Brand.tsx           # Logo + おはよう sticker wordmark
+│   │   ├── Dropdown.tsx        # Themed select (method, environment, folder)
+│   │   ├── FolderSelect.tsx    # Folder picker (save into / move to)
 │   │   ├── TopNav.tsx          # Page tabs + env selector + Save Current
 │   │   ├── Sidebar.tsx         # Collection tree + import/export + theme
 │   │   ├── CollectionTree.tsx  # Recursive folder/request tree
@@ -141,16 +148,22 @@ Ohayo/
 │   │   ├── RequestBar.tsx      # Method / URL / Send button
 │   │   ├── Tabs.tsx            # Send Mode | Headers | Body
 │   │   ├── tabs/{SendModeTab,HeadersTab,BodyTab}.tsx
-│   │   ├── LogPanel.tsx        # Burning-rope progress + compact log
+│   │   ├── LogPanel.tsx        # Sunrise progress bar + compact log
 │   │   ├── LogEntries.tsx, LogHeader.tsx, StatsRow.tsx
 │   ├── hooks/
 │   │   ├── useScheduler.ts     # Tauri event listeners + invoke
 │   │   ├── useCollections.ts   # Collection / request / env CRUD
-│   │   └── useTheme.ts         # Dark/light toggle
+│   │   └── useTheme.ts         # Morning/night toggle
 │   ├── lib/
-│   │   └── vars.ts             # {{name}} variable resolution
+│   │   ├── vars.ts             # {{name}} variable resolution
+│   │   ├── alerts.ts           # Down / back-up desktop notifications
+│   │   ├── curl.ts             # Copy request as cURL
+│   │   ├── folders.ts          # Tree helpers (list folders, unique names)
+│   │   └── shortcuts.ts        # ⌘↵ send · ⌘S save · ⌘N new request
+│   ├── theme/                  # Design tokens (morning / night) + brand CSS
 │   └── store/
-│       └── appStore.ts         # Zustand global state
+│       ├── appStore.ts         # Zustand global state
+│       └── prefsStore.ts       # Small persisted prefs (alerts)
 │
 ├── src-tauri/                  # Rust backend
 │   ├── src/

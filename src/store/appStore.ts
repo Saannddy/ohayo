@@ -1,6 +1,13 @@
 import { create } from "zustand";
 import type { Environment, HttpMethod, LogEntry, LogFilter, Page, ScheduleMode, Stats, TreeNode } from "../types";
 
+const THEME_KEY = "ohayo.theme";
+
+/** Morning (light) by default; remembers the last choice. */
+function initialDark(): boolean {
+  try { return localStorage.getItem(THEME_KEY) === "dark"; } catch { return false; }
+}
+
 interface HeaderRow { id: string; key: string; value: string; }
 
 interface AppStore {
@@ -95,7 +102,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   logEntries: [],
   logFilter: "ALL",
   stats: { total: 0, success: 0, successPct: 0, avgMs: 0, lastStatus: null },
-  isDark: true,
+  isDark: initialDark(),
 
   page: "request",
   selectedLogId: null,
@@ -138,7 +145,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setStats: (s) => set({ stats: s }),
   clearLog: () => set({ logEntries: [], stats: { total: 0, success: 0, successPct: 0, avgMs: 0, lastStatus: null } }),
 
-  toggleTheme: () => set((s) => ({ isDark: !s.isDark })),
+  toggleTheme: () => set((s) => {
+    const isDark = !s.isDark;
+    try { localStorage.setItem(THEME_KEY, isDark ? "dark" : "light"); } catch { /* storage unavailable */ }
+    return { isDark };
+  }),
 
   setPage: (p) => set({ page: p }),
   setSelectedLogId: (id) => set({ selectedLogId: id }),

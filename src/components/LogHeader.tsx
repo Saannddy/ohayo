@@ -1,4 +1,6 @@
-import { Download, Trash2 } from "lucide-react";
+import { BellOff, BellRing, Download, Trash2 } from "lucide-react";
+import { usePrefs } from "../store/prefsStore";
+import { ensureNotifyPermission } from "../lib/alerts";
 import { useAppStore } from "../store/appStore";
 import { StatusDot } from "./StatusDot";
 
@@ -29,23 +31,45 @@ export function LogHeader() {
 
   return (
     <div className="flex items-center gap-3">
-      <span className="text-base font-bold text-text-primary">Response Log</span>
+      <span className="text-base font-semibold text-text-primary">Response log</span>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 h-7 pl-2.5 pr-3 rounded-full bg-surface border border-border/70 min-w-0">
         <StatusDot />
-        <span className={`text-xs ${statusTextColor} transition-colors`}>{statusMessage}</span>
+        <span className={`text-xs font-medium truncate ${statusTextColor} transition-colors`}>{statusMessage}</span>
       </div>
 
       <div className="ml-auto flex items-center gap-2">
+        <AlertsToggle />
         <button onClick={exportLog} disabled={!logEntries.length} className="btn-secondary disabled:opacity-30 disabled:cursor-not-allowed">
-          <Download size={12} />
+          <Download size={13} />
           Export
         </button>
         <button onClick={clearLog} className="btn-secondary">
-          <Trash2 size={12} />
+          <Trash2 size={13} />
           Clear
         </button>
       </div>
     </div>
+  );
+}
+
+/** Desktop notification when the API stops answering, and again when it's back. */
+function AlertsToggle() {
+  const { alerts, setAlerts } = usePrefs();
+  const toggle = async () => {
+    if (alerts) { setAlerts(false); return; }
+    setAlerts(true);
+    await ensureNotifyPermission();
+  };
+  return (
+    <button
+      onClick={toggle}
+      aria-pressed={alerts}
+      title={alerts ? "Alerts on: you get a notification when the API goes down or comes back" : "Alerts off"}
+      className={`btn-secondary ${alerts ? "text-text-primary" : ""}`}
+    >
+      {alerts ? <BellRing size={13} className="text-accent" /> : <BellOff size={13} />}
+      {alerts ? "Alerts on" : "Alerts off"}
+    </button>
   );
 }

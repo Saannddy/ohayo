@@ -9,8 +9,8 @@ export function HeadersTab() {
       {/* Column labels */}
       {headers.length > 0 && (
         <div className="grid grid-cols-[1fr_1fr_auto] gap-2 px-1">
-          <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wide">Key</span>
-          <span className="text-[10px] font-semibold text-text-muted uppercase tracking-wide">Value</span>
+          <span className="eyebrow">Key</span>
+          <span className="eyebrow">Value</span>
           <span className="w-7" />
         </div>
       )}
@@ -24,7 +24,7 @@ export function HeadersTab() {
               value={h.key}
               onChange={(e) => updateHeader(h.id, "key", e.target.value)}
               placeholder="Authorization"
-              className="input-base py-1.5 text-xs"
+              className="input-base py-1.5 text-xs font-mono"
             />
             <input
               type="text"
@@ -35,7 +35,9 @@ export function HeadersTab() {
             />
             <button
               onClick={() => removeHeader(h.id)}
-              className="w-7 h-7 flex items-center justify-center rounded-lg bg-danger/10 border border-danger/20 text-danger hover:bg-danger/20 transition-colors flex-shrink-0"
+              title="Remove header"
+              aria-label="Remove header"
+              className="press w-7 h-7 flex items-center justify-center rounded-lg text-text-muted hover:text-danger hover:bg-danger/10 flex-shrink-0"
             >
               <X size={12} />
             </button>
@@ -49,11 +51,11 @@ export function HeadersTab() {
           onClick={addHeader}
           className="btn-secondary"
         >
-          <Plus size={12} />
-          Add Header
+          <Plus size={13} className="text-accent" />
+          Add header
         </button>
         {headers.length > 0 && (
-          <span className="text-xs text-accent">
+          <span className="text-xs text-text-muted tabular">
             {headers.filter((h) => h.key.trim()).length} header{headers.filter((h) => h.key.trim()).length !== 1 ? "s" : ""}
           </span>
         )}
