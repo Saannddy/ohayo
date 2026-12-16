@@ -1,6 +1,6 @@
 # おはよう — API Waker
 
-> **"Good Morning"** — A native desktop HTTP request scheduler with a soft pastel morning theme, real-time stats, and a sleepy-sun mascot that keeps your free-tier APIs awake.
+> **"Good Morning"** — A native desktop API scheduler and tester with a soft pastel morning theme, real-time stats, and a sleepy mascot with a bell who keeps your free-tier APIs awake.
 
 Built with **Tauri 2** (Rust backend) + **React / TypeScript** frontend.
 
@@ -9,10 +9,11 @@ Built with **Tauri 2** (Rust backend) + **React / TypeScript** frontend.
 ## Features
 
 - **3 scheduling modes** — Once, Repeat N times, Continuous until HH:MM
-- **All HTTP methods** — GET POST PUT PATCH DELETE HEAD OPTIONS
+- **HTTP, GraphQL, tRPC and gRPC** — every HTTP method; GraphQL query + variables; tRPC queries and mutations; gRPC unary and server-streaming calls from a `.proto` file or server reflection
+- **API tests** — add an `expect` block (status, time, headers, JSON paths) to any request and run a folder or the whole collection; reports export as Markdown, JSON or JUnit XML
 - **Custom headers** — Key/value editor per request
 - **Request body** — Raw body for POST / PUT / PATCH
-- **Live response log** — Color-coded by status (2xx / 3xx / 4xx / 5xx / ERR)
+- **Live response log** — Color-coded by status (2xx / 3xx / 4xx / 5xx / ERR); export as Markdown or JSON, or **Copy for AI** to paste a diagnosis-ready summary (secrets redacted) into a chat
 - **Response inspector** — Dedicated Logs page with full response body (pretty JSON) + headers
 - **Real-time stats** — Total, success %, avg ms, last status code
 - **Collections** — Bruno-style folders of `.ohy` request files in a folder you pick on disk
@@ -22,7 +23,7 @@ Built with **Tauri 2** (Rust backend) + **React / TypeScript** frontend.
 - **Morning / Night themes** — Pastel lavender-to-peach sky by day, deep plum by night; toggle in the sidebar (remembered, with a circular reveal)
 - **Down / back-up alerts** — Desktop notification when your API stops answering, and when it wakes again
 - **Shortcuts** — ⌘↵ send / stop, ⌘S save, ⌘N new request
-- **Copy as cURL**, duplicate requests, and save or move requests into any folder (drag-and-drop or picker)
+- **Copy as cURL** (or grpcurl), duplicate requests, and save or move requests into any folder (drag-and-drop or picker)
 - **Mini charts** — Recent-results strip and response-time sparkline in the stats row
 - **Sunrise progress bar** — Shows the countdown to the next request
 
@@ -125,6 +126,28 @@ Because it's plain files in a folder, collections are git-friendly and portable.
 Use **Export** to bundle the whole tree into a single `.ohy` file, and **Import**
 to reconstruct it elsewhere.
 
+The full file format, including the protocols and the `expect` test block, is in
+[docs/OHY_FORMAT.md](docs/OHY_FORMAT.md). It is written so you can hand it to an AI
+assistant and have it write test files for your API. [examples/demo](examples/demo)
+is a small working collection (HTTP, GraphQL and tRPC) to open and run.
+
+## Testing
+
+1. Open a request and add checks in its **Tests** tab (or write the `expect` block in the file).
+2. Run tests from the flask button in the sidebar (whole collection), on a folder row (that folder), or **Run check** in the Tests tab (one request).
+3. The **Tests** page shows each result. **Copy for AI** copies a Markdown report with every failed check, the request sent and the response received; **Export** saves Markdown, JSON or JUnit XML.
+
+```json
+{
+  "url": "{{baseUrl}}/users/1",
+  "expect": {
+    "status": 200,
+    "maxMs": 800,
+    "json": { "$.id": 1, "$.email": { "matches": "@" } }
+  }
+}
+```
+
 ---
 
 ## Project Structure
@@ -145,9 +168,11 @@ ohayo/
 │   │   ├── EnvSelector.tsx     # Active environment dropdown
 │   │   ├── EnvironmentsPage.tsx# Manage environments + variables
 │   │   ├── LogsPage.tsx        # Response inspector (body + headers)
-│   │   ├── RequestBar.tsx      # Method / URL / Send button
-│   │   ├── Tabs.tsx            # Send Mode | Headers | Body
-│   │   ├── tabs/{SendModeTab,HeadersTab,BodyTab}.tsx
+│   │   ├── RequestBar.tsx      # Protocol / method / URL / Send button
+│   │   ├── Tabs.tsx            # Send mode | Headers | Body | Tests
+│   │   ├── tabs/               # SendMode, Headers, Body (HTTP + tRPC), Graphql, Grpc, Tests
+│   │   ├── TestsPage.tsx, TestCaseDetail.tsx  # Test run results
+│   │   ├── CopyForAI.tsx       # Markdown-to-clipboard button
 │   │   ├── LogPanel.tsx        # Sunrise progress bar + compact log
 │   │   ├── LogEntries.tsx, LogHeader.tsx, StatsRow.tsx
 │   ├── hooks/
@@ -157,21 +182,30 @@ ohayo/
 │   ├── lib/
 │   │   ├── vars.ts             # {{name}} variable resolution
 │   │   ├── alerts.ts           # Down / back-up desktop notifications
-│   │   ├── curl.ts             # Copy request as cURL
+│   │   ├── curl.ts             # Copy request as cURL / grpcurl
+│   │   ├── requestFile.ts      # .ohy ⇄ editor ⇄ send spec
+│   │   ├── testing/            # expect matchers, JSON paths, folder runner
+│   │   ├── report/             # Markdown / JSON / JUnit for tests and logs
 │   │   ├── folders.ts          # Tree helpers (list folders, unique names)
 │   │   └── shortcuts.ts        # ⌘↵ send · ⌘S save · ⌘N new request
 │   ├── theme/                  # Design tokens (morning / night) + brand CSS
 │   └── store/
 │       ├── appStore.ts         # Zustand global state
+│       ├── testStore.ts        # Test run state
 │       └── prefsStore.ts       # Small persisted prefs (alerts)
 │
+├── docs/OHY_FORMAT.md          # .ohy reference (protocols, tests), AI-friendly
+├── examples/demo/              # Sample collection with tests
 ├── src-tauri/                  # Rust backend
 │   ├── src/
 │   │   ├── main.rs, lib.rs     # Tauri commands
 │   │   ├── scheduler.rs        # Async HTTP loop (tokio + reqwest)
 │   │   ├── collections.rs      # `.ohy` folder/file store
 │   │   ├── config.rs           # Last-opened collection
+│   │   ├── protocols.rs        # HTTP / GraphQL / tRPC / gRPC dispatch
+│   │   ├── grpc.rs, grpc_schema.rs, grpc_codec.rs  # Dynamic gRPC (tonic + prost-reflect + protox)
 │   │   ├── http_client.rs      # HTTP execution (+ response body)
+│   │   ├── request_file.rs     # Lenient .ohy request parsing
 │   │   └── types.rs            # Shared types
 │   └── tauri.conf.json
 │

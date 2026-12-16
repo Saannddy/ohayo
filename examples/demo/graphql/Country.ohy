@@ -1,0 +1,14 @@
+{
+  "name": "Country",
+  "protocol": "graphql",
+  "url": "{{countriesApi}}",
+  "body": "query Country($code: ID!) {\n  country(code: $code) {\n    name\n    capital\n    currency\n  }\n}",
+  "variables": { "code": "TH" },
+  "expect": {
+    "status": 200,
+    "json": {
+      "$.data.country.name": "Thailand",
+      "$.data.country.capital": { "exists": true }
+    }
+  }
+}

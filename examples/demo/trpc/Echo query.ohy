@@ -1,0 +1,14 @@
+{
+  "name": "Echo query",
+  "protocol": "trpc",
+  "url": "https://httpbin.org/anything/greeting.hello",
+  "method": "QUERY",
+  "body": { "name": "ohayo" },
+  "expect": {
+    "status": 200,
+    "json": {
+      "$.method": "GET",
+      "$.args.input": { "contains": "ohayo" }
+    }
+  }
+}
