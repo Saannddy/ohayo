@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import type { Environment, HttpMethod, LogEntry, LogFilter, Page, ScheduleMode, Stats, TreeNode } from "../types";
+import type { Environment, LogEntry, LogFilter, Page, RequestFile, ScheduleMode, Stats, TreeNode } from "../types";
+import { EMPTY_PROTO, expectText, type ProtoFields } from "../lib/requestFile";
+
+/** HTTP verbs, plus tRPC's QUERY / MUTATION. */
+export type RequestMethod = string;
 
 const THEME_KEY = "ohayo.theme";
 
@@ -12,7 +16,8 @@ interface HeaderRow { id: string; key: string; value: string; }
 
 interface AppStore {
   url: string;
-  method: HttpMethod;
+  method: RequestMethod;
+  proto: ProtoFields;
   mode: ScheduleMode;
   interval: string;
   count: string;
@@ -43,7 +48,8 @@ interface AppStore {
   activeEnvName: string | null;
 
   setUrl: (v: string) => void;
-  setMethod: (v: HttpMethod) => void;
+  setMethod: (v: RequestMethod) => void;
+  setProto: (p: Partial<ProtoFields>) => void;
   setMode: (v: ScheduleMode) => void;
   setInterval: (v: string) => void;
   setCount: (v: string) => void;
@@ -77,17 +83,14 @@ interface AppStore {
   setActiveEnvName: (name: string | null) => void;
   activeVars: () => Record<string, string>;
 
-  applyRequest: (data: {
-    url: string; method: string; mode: string;
-    interval: string; count: string; startTime?: string; stopTime: string;
-    headers: Record<string, string>; body: string;
-  }) => void;
+  applyRequest: (data: RequestFile) => void;
   getHeadersMap: () => Record<string, string>;
 }
 
 export const useAppStore = create<AppStore>((set, get) => ({
   url: "",
   method: "GET",
+  proto: EMPTY_PROTO,
   mode: "continuous",
   interval: "5",
   count: "10",
@@ -117,6 +120,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setUrl: (v) => set({ url: v }),
   setMethod: (v) => set({ method: v }),
+  setProto: (p) => set((s) => ({ proto: { ...s.proto, ...p } })),
   setMode: (v) => set({ mode: v }),
   setInterval: (v) => set({ interval: v }),
   setCount: (v) => set({ count: v }),
@@ -159,7 +163,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setActiveRequestPath: (p) => set({ activeRequestPath: p }),
   setDraggingPath: (p) => set({ draggingPath: p }),
   newRequest: () => set({
-    url: "", method: "GET", mode: "continuous",
+    url: "", method: "GET", proto: EMPTY_PROTO, mode: "continuous",
     interval: "5", count: "10", startTime: "", stopTime: "23:59",
     headers: [], body: "",
     activeRequestPath: null, page: "request",
@@ -180,14 +184,21 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   applyRequest: (data) => set({
     url: data.url,
-    method: data.method as HttpMethod,
-    mode: data.mode as ScheduleMode,
+    method: data.method || "GET",
+    proto: {
+      protocol: data.protocol || "http",
+      variables: data.variables ?? "",
+      grpcMethod: data.grpcMethod ?? "",
+      grpcProto: data.grpcProto ?? "",
+      expect: expectText(data.expect),
+    },
+    mode: (data.mode || "single") as ScheduleMode,
     interval: data.interval,
     count: data.count,
     startTime: data.startTime ?? "",
-    stopTime: data.stopTime,
-    body: data.body,
-    headers: Object.entries(data.headers).map(([key, value]) => ({
+    stopTime: data.stopTime ?? "",
+    body: data.body ?? "",
+    headers: Object.entries(data.headers ?? {}).map(([key, value]) => ({
       id: crypto.randomUUID(), key, value,
     })),
   }),

@@ -4,6 +4,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { useAppStore } from "../store/appStore";
 import type { Environment, RequestFile, TreeNode } from "../types";
 import { baseName, findNode, parentDir, uniqueName } from "../lib/folders";
+import { editorRequest } from "../lib/editor";
 
 export function useCollections() {
   const refreshTree = useCallback(async (root: string) => {
@@ -40,12 +41,7 @@ export function useCollections() {
   const loadRequest = useCallback(async (path: string) => {
     const req = await invoke<RequestFile>("read_request", { path });
     const s = useAppStore.getState();
-    s.applyRequest({
-      url: req.url, method: req.method, mode: req.mode,
-      interval: req.interval, count: req.count,
-      startTime: req.startTime ?? "", stopTime: req.stopTime,
-      headers: req.headers, body: req.body,
-    });
+    s.applyRequest(req);
     s.setActiveRequestPath(path);
     s.setPage("request");
   }, []);
@@ -60,14 +56,7 @@ export function useCollections() {
       ? s.activeRequestPath.replace(/[\\/][^\\/]+$/, "")
       : null;
     dir = dir ?? activeDir ?? root;
-    const req: RequestFile = {
-      kind: "request",
-      name,
-      url: s.url, method: s.method, mode: s.mode,
-      interval: s.interval, count: s.count,
-      startTime: s.startTime, stopTime: s.stopTime,
-      headers: s.getHeadersMap(), body: s.body,
-    };
+    const req = editorRequest(name);
     const path = await invoke<string>("save_request", { dir, request: req });
     s.setActiveRequestPath(path);
     await refreshTree(root);
@@ -102,14 +91,7 @@ export function useCollections() {
     const s = useAppStore.getState();
     const path = s.activeRequestPath;
     if (!path) return false;
-    const name = (path.split(/[\\/]/).pop() || "").replace(/\.ohy$/, "");
-    const req: RequestFile = {
-      kind: "request", name,
-      url: s.url, method: s.method, mode: s.mode,
-      interval: s.interval, count: s.count,
-      startTime: s.startTime, stopTime: s.stopTime,
-      headers: s.getHeadersMap(), body: s.body,
-    };
+    const req = editorRequest(baseName(path));
     await invoke("write_request", { path, request: req });
     if (s.collectionRoot) await refreshTree(s.collectionRoot);
     return true;

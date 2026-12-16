@@ -1,4 +1,10 @@
 import { BellOff, BellRing, Download, Trash2 } from "lucide-react";
+import { logToJson, logToMarkdown, type LogContext } from "../lib/report/logReport";
+import { saveAs, stamp } from "../lib/saveFile";
+import { editorSpec } from "../lib/editor";
+import { cadence } from "../lib/cadence";
+import { baseName } from "../lib/folders";
+import { CopyForAI } from "./CopyForAI";
 import { usePrefs } from "../store/prefsStore";
 import { ensureNotifyPermission } from "../lib/alerts";
 import { useAppStore } from "../store/appStore";
@@ -7,21 +13,13 @@ import { StatusDot } from "./StatusDot";
 export function LogHeader() {
   const { logEntries, statusMessage, statusColor, clearLog } = useAppStore();
 
-  const exportLog = () => {
+  const exportLog = async () => {
     if (!logEntries.length) return;
-    const lines = logEntries.map((e) => {
-      if (e.tag === "error") {
-        return `[${e.timestamp}]  #${String(e.count).padStart(4, " ")}  ERROR    —  ${e.elapsedMs.toFixed(1).padStart(8)} ms  ${e.error}`;
-      }
-      return `[${e.timestamp}]  #${String(e.count).padStart(4, " ")}  ${e.method.padEnd(7)}  ${e.status}  ${e.elapsedMs.toFixed(1).padStart(8)} ms`;
-    });
-    const blob = new Blob([lines.join("\n")], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ohayo-log-${new Date().toISOString().slice(0, 10)}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const ctx = logContext();
+    await saveAs("Export response log", `ohayo-log-${stamp()}`, [
+      { name: "Markdown (best for AI)", ext: "md", render: () => logToMarkdown(logEntries, ctx) },
+      { name: "JSON", ext: "json", render: () => logToJson(logEntries, ctx) },
+    ]);
   };
 
   const statusTextColor =
@@ -40,7 +38,8 @@ export function LogHeader() {
 
       <div className="ml-auto flex items-center gap-2">
         <AlertsToggle />
-        <button onClick={exportLog} disabled={!logEntries.length} className="btn-secondary disabled:opacity-30 disabled:cursor-not-allowed">
+        <CopyForAI disabled={!logEntries.length} text={() => logToMarkdown(useAppStore.getState().logEntries, logContext())} />
+        <button onClick={exportLog} disabled={!logEntries.length} title="Save as Markdown (.md) or JSON" className="btn-secondary disabled:opacity-30 disabled:cursor-not-allowed">
           <Download size={13} />
           Export
         </button>
@@ -51,6 +50,17 @@ export function LogHeader() {
       </div>
     </div>
   );
+}
+
+/** What was being sent, for the top of an export. */
+function logContext(): LogContext {
+  const s = useAppStore.getState();
+  return {
+    requestName: s.activeRequestPath ? baseName(s.activeRequestPath) : null,
+    spec: editorSpec(),
+    environment: s.activeEnvName,
+    schedule: cadence(s.mode, s.interval, s.count, s.stopTime),
+  };
 }
 
 /** Desktop notification when the API stops answering, and again when it's back. */

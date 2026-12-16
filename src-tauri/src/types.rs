@@ -1,13 +1,28 @@
 use serde::{Deserialize, Serialize};
+
+pub use crate::request_file::RequestFile;
 use std::collections::HashMap;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ScheduleConfig {
+/// Everything needed to send one request, whatever the protocol.
+/// `protocol` is "http" (or empty), "graphql", "trpc" or "grpc".
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RequestSpec {
+    pub protocol: String,
     pub url: String,
     pub method: String,
     pub headers: HashMap<String, String>,
     pub body: String,
+    pub variables: String,
+    pub grpc_method: String,
+    pub grpc_proto: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScheduleConfig {
+    #[serde(flatten)]
+    pub spec: RequestSpec,
     pub mode: String,
     pub interval: u64,
     pub count: u32,
@@ -62,27 +77,24 @@ pub struct StatsPayload {
     pub last_status: Option<u16>,
 }
 
-/// A single saved request, stored as one `.ohy` file inside a collection folder.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RequestFile {
-    #[serde(default = "default_kind")]
-    pub kind: String,
-    #[serde(default)]
-    pub name: String,
-    pub url: String,
-    pub method: String,
-    pub headers: HashMap<String, String>,
-    pub body: String,
-    pub mode: String,
-    pub interval: String,
-    pub count: String,
-    #[serde(default)]
-    pub start_time: String,
-    pub stop_time: String,
+/// Result of a one-off send (test runner): a response, or no response at all.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum OnceResult {
+    Response(ResponsePayload),
+    Error(ErrorPayload),
 }
 
-fn default_kind() -> String { "request".into() }
+/// A gRPC method as offered to the method picker.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrpcMethodInfo {
+    pub name: String,
+    pub input: String,
+    pub output: String,
+    pub client_streaming: bool,
+    pub server_streaming: bool,
+}
 
 /// A node in the collection tree handed to the frontend.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -119,4 +131,19 @@ pub struct BundleNode {
     pub is_dir: bool,
     pub request: Option<RequestFile>,
     pub children: Vec<BundleNode>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ScheduleConfig;
+
+    #[test]
+    fn schedule_config_reads_flattened_spec() {
+        let cfg: ScheduleConfig = serde_json::from_value(serde_json::json!({
+            "protocol": "graphql", "url": "https://x/graphql", "method": "POST", "headers": {},
+            "body": "{ ok }", "variables": "", "grpcMethod": "", "grpcProto": "",
+            "mode": "count", "interval": 5, "count": 3, "startTime": "", "stopTime": ""
+        })).unwrap();
+        assert_eq!((cfg.spec.protocol.as_str(), cfg.interval, cfg.count), ("graphql", 5, 3));
+    }
 }

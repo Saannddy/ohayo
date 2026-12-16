@@ -4,7 +4,8 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useAppStore } from "../store/appStore";
 import type { ResponsePayload, ErrorPayload, CountdownPayload, StatsPayload, LogEntry } from "../types";
 import { getLogTag } from "../types";
-import { resolveVars, resolveHeaders } from "../lib/vars";
+import { resolveVars } from "../lib/vars";
+import { editorSpec } from "../lib/editor";
 import { reportResult, resetAlerts } from "../lib/alerts";
 
 export function useScheduler() {
@@ -90,16 +91,10 @@ export function useScheduler() {
 
   const startScheduler = useCallback(async () => {
     const s = useAppStore.getState();
-    const vars = s.activeVars();
-    // Rust attaches the body only for POST / PUT / PATCH, in every mode.
-    const rawBody = s.body;
     resetAlerts(); // before start: the first reply can land before invoke resolves
     await invoke("start_scheduler", {
       config: {
-        url: resolveVars(s.url, vars),
-        method: s.method,
-        headers: resolveHeaders(s.getHeadersMap(), vars),
-        body: resolveVars(rawBody, vars),
+        ...editorSpec(),
         mode: s.mode,
         interval: parseInt(s.interval) || 5,
         count: parseInt(s.count) || 1,

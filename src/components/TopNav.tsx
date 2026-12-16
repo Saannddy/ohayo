@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Save, Send, ScrollText, Layers3 } from "lucide-react";
+import { Save, Send, ScrollText, Layers3, FlaskConical } from "lucide-react";
 import { useAppStore } from "../store/appStore";
 import { useCollections } from "../hooks/useCollections";
 import { EnvSelector } from "./EnvSelector";
@@ -12,6 +12,7 @@ import type { Page } from "../types";
 const TABS: { id: Page; label: string; icon: typeof Send }[] = [
   { id: "request", label: "Request", icon: Send },
   { id: "logs", label: "Logs", icon: ScrollText },
+  { id: "tests", label: "Tests", icon: FlaskConical },
   { id: "environments", label: "Environments", icon: Layers3 },
 ];
 

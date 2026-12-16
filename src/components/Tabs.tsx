@@ -1,29 +1,34 @@
 import { useState } from "react";
-import { AlarmClock, Braces, ListTree } from "lucide-react";
+import { AlarmClock, Braces, FlaskConical, ListTree } from "lucide-react";
 import { SendModeTab } from "./tabs/SendModeTab";
 import { HeadersTab } from "./tabs/HeadersTab";
 import { BodyTab } from "./tabs/BodyTab";
+import { GraphqlTab } from "./tabs/GraphqlTab";
+import { GrpcTab } from "./tabs/GrpcTab";
+import { TestsTab } from "./tabs/TestsTab";
 import { useAppStore } from "../store/appStore";
 
-type TabKey = "mode" | "headers" | "body";
+type TabKey = "mode" | "headers" | "body" | "tests";
 
-const TABS: { key: TabKey; label: string; icon: typeof Braces }[] = [
-  { key: "mode",    label: "Send mode", icon: AlarmClock },
-  { key: "headers", label: "Headers",   icon: ListTree },
-  { key: "body",    label: "Body",      icon: Braces },
-];
+const BODY_LABEL = { http: "Body", graphql: "Query", trpc: "Input", grpc: "Message" } as const;
 
 export function Tabs() {
   const [active, setActive] = useState<TabKey>("mode");
-  const { headers } = useAppStore();
+  const { headers, proto } = useAppStore();
   const activeHeaders = headers.filter((h) => h.key.trim()).length;
+  const tabs: { key: TabKey; label: string; icon: typeof Braces }[] = [
+    { key: "mode",    label: "Send mode", icon: AlarmClock },
+    { key: "headers", label: proto.protocol === "grpc" ? "Metadata" : "Headers", icon: ListTree },
+    { key: "body",    label: BODY_LABEL[proto.protocol], icon: Braces },
+    { key: "tests",   label: "Tests", icon: FlaskConical },
+  ];
 
   return (
     <div className="glass-card overflow-hidden">
       {/* Tab bar */}
       <div className="px-3 pt-3">
         <div className="seg" role="tablist">
-          {TABS.map(({ key, label, icon: Icon }) => {
+          {tabs.map(({ key, label, icon: Icon }) => {
             const isActive = active === key;
             return (
               <button
@@ -41,6 +46,9 @@ export function Tabs() {
                     {activeHeaders}
                   </span>
                 )}
+                {key === "tests" && proto.expect.trim() && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-success" aria-label="has checks" />
+                )}
               </button>
             );
           })}
@@ -51,7 +59,8 @@ export function Tabs() {
       <div className="px-4">
         {active === "mode"    && <SendModeTab />}
         {active === "headers" && <HeadersTab />}
-        {active === "body"    && <BodyTab />}
+        {active === "body" && (proto.protocol === "graphql" ? <GraphqlTab /> : proto.protocol === "grpc" ? <GrpcTab /> : <BodyTab />)}
+        {active === "tests"   && <TestsTab />}
       </div>
     </div>
   );
