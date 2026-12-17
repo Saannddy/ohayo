@@ -7,6 +7,12 @@ export const METHOD_COLORS: Record<string, string> = {
   DELETE:  "text-m-delete",
   HEAD:    "text-m-other",
   OPTIONS: "text-m-other",
+  // Protocol badges + tRPC kinds reuse the same inks
+  GQL:      "text-m-delete",
+  TRPC:     "text-m-post",
+  GRPC:     "text-m-put",
+  QUERY:    "text-m-get",
+  MUTATION: "text-m-patch",
 };
 
 /** Pastel pill wash per HTTP method — like the mint GET chip on the cover. */
@@ -18,6 +24,11 @@ export const METHOD_BG: Record<string, string> = {
   DELETE:  "bg-m-delete/[0.12]",
   HEAD:    "bg-m-other/[0.12]",
   OPTIONS: "bg-m-other/[0.12]",
+  GQL:      "bg-m-delete/[0.12]",
+  TRPC:     "bg-m-post/[0.12]",
+  GRPC:     "bg-m-put/[0.12]",
+  QUERY:    "bg-m-get/[0.12]",
+  MUTATION: "bg-m-patch/[0.13]",
 };
 
 /** Status-class colors, usable directly in inline styles. */

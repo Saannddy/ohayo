@@ -1,0 +1,14 @@
+{
+  "name": "Create post",
+  "url": "{{jsonApi}}/posts",
+  "method": "POST",
+  "headers": { "Content-Type": "application/json" },
+  "body": { "title": "ohayo", "userId": 1 },
+  "expect": {
+    "status": 201,
+    "json": {
+      "$.title": "ohayo",
+      "$.id": { "gt": 0 }
+    }
+  }
+}

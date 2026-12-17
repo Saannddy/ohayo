@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, Copy, FilePlus, FolderClosed, FolderOpen, FolderPlus, Trash2 } from "lucide-react";
+import { ChevronRight, Copy, FilePlus, FlaskConical, FolderClosed, FolderOpen, FolderPlus, Trash2 } from "lucide-react";
 import type { TreeNode } from "../types";
 import { useAppStore } from "../store/appStore";
 import { METHOD_COLORS, METHOD_BG } from "../theme/tokens";
@@ -12,6 +12,7 @@ export interface TreeHandlers {
   onNewRequest: (dir: string) => void;
   onNewFolder: (parent: string) => void;
   onDuplicate: (path: string) => void;
+  onRunTests: (dir: string) => void;
 }
 
 interface Props extends TreeHandlers { node: TreeNode; }
@@ -105,6 +106,7 @@ function TreeRow({ node, depth, h }: { node: TreeNode; depth: number; h: TreeHan
           )}
           {!editing && (
             <>
+              <RowBtn label="Run tests in this folder" onClick={() => h.onRunTests(node.path)}><FlaskConical size={12} /></RowBtn>
               <RowBtn label="New request here" onClick={() => { setOpen(true); h.onNewRequest(node.path); }}><FilePlus size={12} /></RowBtn>
               <RowBtn label="New folder here" onClick={() => { setOpen(true); h.onNewFolder(node.path); }}><FolderPlus size={12} /></RowBtn>
               <RowBtn label="Delete folder" danger onClick={() => h.onDelete(node)}><Trash2 size={11} /></RowBtn>

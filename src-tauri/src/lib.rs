@@ -5,6 +5,11 @@ pub mod http_client;
 pub mod collections;
 pub mod config;
 pub mod scheduler;
+pub mod protocols;
+pub mod grpc;
+pub mod grpc_schema;
+pub mod grpc_codec;
+pub mod request_file;
 
 use types::*;
 use scheduler::SchedulerHandle;
@@ -36,6 +41,32 @@ async fn stop_scheduler(state: tauri::State<'_, AppState>) -> Result<(), String>
 #[tauri::command]
 async fn is_scheduler_running(state: tauri::State<'_, AppState>) -> Result<bool, String> {
     Ok(state.scheduler.lock().await.is_running())
+}
+
+// ── One-off sends (test runner) & gRPC schema ───────────────────────────
+
+#[tauri::command]
+async fn send_once(spec: RequestSpec, state: tauri::State<'_, AppState>) -> Result<OnceResult, String> {
+    Ok(match protocols::execute(&state.client, &spec, 1).await {
+        http_client::RequestResult::Success(p) => OnceResult::Response(p),
+        http_client::RequestResult::Failure(e) => OnceResult::Error(e),
+    })
+}
+
+#[tauri::command]
+async fn grpc_list_methods(url: String, proto: String, refresh: bool) -> Result<Vec<GrpcMethodInfo>, String> {
+    grpc::list_methods(&url, &proto, refresh).await
+}
+
+#[tauri::command]
+async fn grpc_example_message(url: String, proto: String, method: String) -> Result<String, String> {
+    grpc::example_message(&url, &proto, &method).await
+}
+
+/// Write a report or log export to a path the user picked in a save dialog.
+#[tauri::command]
+fn write_text_file(path: String, contents: String) -> Result<(), String> {
+    std::fs::write(&path, contents).map_err(|e| e.to_string())
 }
 
 // ── Collections ─────────────────────────────────────────────────────────
@@ -143,6 +174,10 @@ pub fn run() {
             start_scheduler,
             stop_scheduler,
             is_scheduler_running,
+            send_once,
+            grpc_list_methods,
+            grpc_example_message,
+            write_text_file,
             init_collection,
             read_collection_tree,
             read_request,

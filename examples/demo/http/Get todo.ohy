@@ -1,0 +1,15 @@
+{
+  "name": "Get todo",
+  "url": "{{jsonApi}}/todos/1",
+  "method": "GET",
+  "expect": {
+    "status": 200,
+    "maxMs": 3000,
+    "headers": { "content-type": "application/json" },
+    "json": {
+      "$.id": 1,
+      "$.title": { "type": "string" },
+      "$.completed": { "oneOf": [true, false] }
+    }
+  }
+}

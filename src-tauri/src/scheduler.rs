@@ -2,7 +2,8 @@ use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use tokio::time::{sleep, Duration};
 use chrono::{Local, NaiveTime};
 use tauri::{AppHandle, Emitter};
-use crate::http_client::{make_request, RequestResult};
+use crate::http_client::RequestResult;
+use crate::protocols::execute;
 use crate::types::{ScheduleConfig, CountdownPayload, SentPayload, StatsPayload};
 
 pub struct SchedulerHandle {
@@ -52,7 +53,7 @@ async fn run_scheduler(cfg: ScheduleConfig, client: reqwest::Client, app: AppHan
 
     if cfg.mode == "single" {
         total += 1;
-        let res = make_request(&client, &cfg.url, &cfg.method, &cfg.headers, &cfg.body, total).await;
+        let res = execute(&client, &cfg.spec, total).await;
         handle_result(res, &mut success, &mut total_ms, &mut last_status, &app);
         emit_stats(total, success, total_ms, last_status);
         let _ = app.emit("scheduler:completed_single", ());
@@ -92,7 +93,7 @@ async fn run_scheduler(cfg: ScheduleConfig, client: reqwest::Client, app: AppHan
         }
 
         total += 1;
-        let res = make_request(&client, &cfg.url, &cfg.method, &cfg.headers, &cfg.body, total).await;
+        let res = execute(&client, &cfg.spec, total).await;
         handle_result(res, &mut success, &mut total_ms, &mut last_status, &app);
         emit_stats(total, success, total_ms, last_status);
         sent_count += 1;

@@ -2,7 +2,8 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | 
 export type ScheduleMode = "single" | "count" | "continuous";
 export type LogFilter = "ALL" | "2xx" | "3xx" | "4xx" | "5xx" | "ERR";
 export type LogTag = "2xx" | "3xx" | "4xx" | "5xx" | "error";
-export type Page = "request" | "logs" | "environments";
+export type Page = "request" | "logs" | "tests" | "environments";
+export type Protocol = "http" | "graphql" | "trpc" | "grpc";
 
 export interface ScheduleConfig {
   url: string;
@@ -37,19 +38,54 @@ export interface Stats {
   lastStatus: number | null;
 }
 
-/** A saved request, persisted as one `.ohy` file. */
+/** A saved request, persisted as one `.ohy` file. See docs/OHY_FORMAT.md. */
 export interface RequestFile {
   kind?: string;
   name: string;
+  protocol?: Protocol;
   url: string;
+  /** HTTP verb; for tRPC "QUERY" or "MUTATION". */
   method: string;
   headers: Record<string, string>;
+  /** HTTP body · GraphQL query · tRPC input JSON · gRPC message JSON. */
   body: string;
+  /** GraphQL variables (JSON). */
+  variables?: string;
+  /** gRPC "package.Service/Method". */
+  grpcMethod?: string;
+  /** gRPC .proto path, relative to the collection root; empty = server reflection. */
+  grpcProto?: string;
   mode: string;
   interval: string;
   count: string;
   startTime?: string;
   stopTime: string;
+  /** Test expectations, see lib/testing/expect.ts. */
+  expect?: unknown;
+}
+
+/** What Rust needs to send one request (variables already resolved). */
+export interface RequestSpec {
+  protocol: Protocol;
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: string;
+  variables: string;
+  grpcMethod: string;
+  grpcProto: string;
+}
+
+export type OnceResult =
+  | ({ kind: "response" } & ResponsePayload)
+  | ({ kind: "error" } & ErrorPayload);
+
+export interface GrpcMethodInfo {
+  name: string;
+  input: string;
+  output: string;
+  clientStreaming: boolean;
+  serverStreaming: boolean;
 }
 
 /** A node in the collection tree (folder or request). */

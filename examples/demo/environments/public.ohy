@@ -1,0 +1,7 @@
+{
+  "name": "public",
+  "vars": {
+    "jsonApi": "https://jsonplaceholder.typicode.com",
+    "countriesApi": "https://countries.trevorblades.com/"
+  }
+}

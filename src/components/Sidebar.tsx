@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { FolderOpen, Download, Upload, FolderPlus, FilePlus, Sun, Moon } from "lucide-react";
+import { FolderOpen, Download, Upload, FolderPlus, FilePlus, Sun, Moon, FlaskConical } from "lucide-react";
+import { useTestStore } from "../store/testStore";
 import { useCollections } from "../hooks/useCollections";
 import { useTheme } from "../hooks/useTheme";
 import { useAppStore } from "../store/appStore";
@@ -60,6 +61,7 @@ export function Sidebar() {
           </button>
         )}
         <div className="flex gap-1.5">
+          <IconBtn title="Run all tests" onClick={() => useTestStore.getState().run()} disabled={!collectionRoot}><FlaskConical size={14} /></IconBtn>
           <IconBtn title="New folder" onClick={() => collectionRoot && setFolderParent(collectionRoot)} disabled={!collectionRoot}><FolderPlus size={14} /></IconBtn>
           <IconBtn title="Switch collection" onClick={pickAndOpenCollection}><FolderOpen size={14} /></IconBtn>
           <IconBtn title="Import collection" onClick={importCollection}><Upload size={14} /></IconBtn>
@@ -114,6 +116,7 @@ export function Sidebar() {
             onNewRequest={(dir) => createRequest(dir)}
             onNewFolder={(dir) => { setFolderName(""); setFolderParent(dir); }}
             onDuplicate={duplicateRequest}
+            onRunTests={(dir) => useTestStore.getState().run(dir)}
           />
         )}
       </div>

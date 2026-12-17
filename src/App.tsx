@@ -8,6 +8,7 @@ import { Tabs } from "./components/Tabs";
 import { LogPanel } from "./components/LogPanel";
 import { LogsPage } from "./components/LogsPage";
 import { EnvironmentsPage } from "./components/EnvironmentsPage";
+import { TestsPage } from "./components/TestsPage";
 import { useScheduler } from "./hooks/useScheduler";
 import { useTheme } from "./hooks/useTheme";
 import { useAppStore } from "./store/appStore";
@@ -41,6 +42,8 @@ export function App() {
           )}
 
           {page === "logs" && <LogsPage />}
+
+          {page === "tests" && <TestsPage />}
 
           {page === "environments" && <EnvironmentsPage />}
         </div>

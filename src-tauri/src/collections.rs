@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use crate::types::{RequestFile, TreeNode, Environment, Bundle, BundleNode};
@@ -66,7 +65,7 @@ fn build_dir_node(dir: &Path) -> Result<TreeNode, String> {
         } else if is_request_file(&p) {
             let method = read_request(p.to_str().unwrap_or(""))
                 .ok()
-                .map(|r| r.method);
+                .map(|r| r.badge());
             children.push(TreeNode {
                 name: file_stem(&p),
                 path: p.to_string_lossy().to_string(),
@@ -147,17 +146,11 @@ pub fn new_blank_request(dir: &str) -> Result<String, String> {
         i += 1;
     }
     let req = RequestFile {
-        kind: "request".into(),
         name: name.clone(),
-        url: String::new(),
-        method: "GET".into(),
-        headers: HashMap::new(),
-        body: String::new(),
         mode: "continuous".into(),
-        interval: "5".into(),
         count: "10".into(),
-        start_time: String::new(),
         stop_time: "23:59".into(),
+        ..RequestFile::default()
     };
     save_request(dir, req)
 }

@@ -4,8 +4,8 @@ import { useAppStore } from "../store/appStore";
 import { useCollections } from "../hooks/useCollections";
 import { FolderSelect } from "./FolderSelect";
 import { baseName as fileBase, parentDir } from "../lib/folders";
-import { copyText, toCurl } from "../lib/curl";
-import { resolveHeaders, resolveVars } from "../lib/vars";
+import { copyText, toCommand } from "../lib/curl";
+import { editorSpec } from "../lib/editor";
 
 /** Name + folder of the open request, plus quick actions (copy as cURL, duplicate). */
 export function RequestTitle() {
@@ -67,25 +67,19 @@ export function RequestTitle() {
 
 function CopyCurlButton() {
   const [copied, setCopied] = useState(false);
+  const tool = useAppStore((s) => s.proto.protocol) === "grpc" ? "grpcurl" : "cURL";
 
   const copy = async () => {
-    const s = useAppStore.getState();
-    const vars = s.activeVars();
-    const ok = await copyText(toCurl({
-      method: s.method,
-      url: resolveVars(s.url, vars),
-      headers: resolveHeaders(s.getHeadersMap(), vars),
-      body: resolveVars(s.body, vars),
-    }));
+    const ok = await copyText(toCommand(editorSpec()));
     if (!ok) return;
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1400);
   };
 
   return (
-    <button onClick={copy} className="btn-ghost h-8 flex-shrink-0" title="Copy as cURL (with environment variables filled in)">
+    <button onClick={copy} className="btn-ghost h-8 flex-shrink-0" title={`Copy as ${tool} (with environment variables filled in)`}>
       {copied ? <Check size={13} className="text-success" /> : <Terminal size={13} />}
-      {copied ? "Copied" : "Copy cURL"}
+      {copied ? "Copied" : `Copy ${tool}`}
     </button>
   );
 }
